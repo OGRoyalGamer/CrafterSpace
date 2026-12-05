@@ -582,4 +582,720 @@ const feeds = {
         formId: "communityPostForm",
         titleInputId: "communityTitleInput",
         photoInputId: "communityPhotoInput",
- 
+        previewWrapId: "communityPhotoPreviewWrap",
+        previewImgId: "communityPhotoPreviewImg",
+        msgId: "communityFormMsg",
+        listId: "communityPostsList",
+        draftPhoto: "",
+        editingPostId: null,
+        editingComment: null,
+        posts: (Array.isArray(loadData(COMMUNITY_POSTS_KEY, [])) ? loadData(COMMUNITY_POSTS_KEY, []) : []).map(normalizePost)
+    },
+    smp: {
+        storageKey: SMP_POSTS_KEY,
+        formId: "smpPostForm",
+        titleInputId: "smpTitleInput",
+        photoInputId: "smpPhotoInput",
+        previewWrapId: "smpPhotoPreviewWrap",
+        previewImgId: "smpPhotoPreviewImg",
+        msgId: "smpFormMsg",
+        listId: "smpPostsList",
+        draftPhoto: "",
+        editingPostId: null,
+        editingComment: null,
+        posts: (Array.isArray(loadData(SMP_POSTS_KEY, [])) ? loadData(SMP_POSTS_KEY, []) : []).map(normalizePost)
+    }
+};
+
+let pendingDeleteTarget = null;
+
+function ensureDeleteConfirmModal() {
+    if (document.getElementById("deletePostConfirmModal")) return;
+
+    const modal = document.createElement("div");
+    modal.id = "deletePostConfirmModal";
+    modal.className = "delete-confirm-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.innerHTML = `
+        <div class="delete-confirm-card">
+            <h3>Delete Post?</h3>
+            <p>Kya aap waqai is post ko delete karna chahte hain? Galti se click ho gaya ho to Cancel dabayein.</p>
+            <div class="delete-confirm-actions">
+                <button type="button" id="cancelDeletePostBtn" class="confirm-cancel-btn">Cancel</button>
+                <button type="button" id="confirmDeletePostBtn" class="confirm-delete-red-btn">Delete</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    document.getElementById("cancelDeletePostBtn").addEventListener("click", closeDeleteConfirmModal);
+    document.getElementById("confirmDeletePostBtn").addEventListener("click", confirmDeletePost);
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeDeleteConfirmModal();
+    });
+}
+
+function openDeleteConfirmModal(feedKey, postId) {
+    ensureDeleteConfirmModal();
+    pendingDeleteTarget = { feedKey, postId: Number(postId) };
+    const modal = document.getElementById("deletePostConfirmModal");
+    if (modal) modal.classList.add("open");
+}
+
+function closeDeleteConfirmModal() {
+    pendingDeleteTarget = null;
+    const modal = document.getElementById("deletePostConfirmModal");
+    if (modal) modal.classList.remove("open");
+}
+
+function confirmDeletePost() {
+    if (!pendingDeleteTarget) return;
+    const { feedKey, postId } = pendingDeleteTarget;
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    feed.posts = feed.posts.filter((p) => Number(p.id) !== postId);
+    saveData(feed.storageKey, feed.posts);
+    if (feed.editingPostId === postId) feed.editingPostId = null;
+    closeDeleteConfirmModal();
+    renderFeed(feedKey);
+}
+
+function startEditPost(feedKey, postId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    feed.editingPostId = Number(postId);
+    renderFeed(feedKey);
+    const input = document.getElementById(`editPostInput_${feedKey}_${feed.editingPostId}`);
+    if (input) input.focus();
+}
+
+function cancelEditPost(feedKey) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    feed.editingPostId = null;
+    renderFeed(feedKey);
+}
+
+function saveEditedPost(feedKey, postId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    const input = document.getElementById(`editPostInput_${feedKey}_${Number(postId)}`);
+    if (!input) return;
+    const updatedTitle = input.value.trim();
+    if (!updatedTitle) return;
+
+    feed.posts = feed.posts.map((p) =>
+        Number(p.id) === Number(postId) ? { ...p, title: updatedTitle } : p
+    );
+    feed.editingPostId = null;
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function togglePostLike(feedKey, postId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    feed.posts = feed.posts.map((p) => {
+        if (Number(p.id) !== Number(postId)) return p;
+        const nextLiked = !p.likedByMe;
+        const nextCount = nextLiked ? p.likesCount + 1 : Math.max(0, p.likesCount - 1);
+        return { ...p, likedByMe: nextLiked, likesCount: nextCount };
+    });
+
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function toggleCommentsBox(feedKey, postId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    feed.posts = feed.posts.map((p) =>
+        Number(p.id) === Number(postId) ? { ...p, commentsOpen: !p.commentsOpen } : p
+    );
+
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function addCommentToPost(feedKey, postId, event) {
+    event.preventDefault();
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    const input = document.getElementById(`commentInput_${feedKey}_${Number(postId)}`);
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+
+    feed.posts = feed.posts.map((p) => {
+        if (Number(p.id) !== Number(postId)) return p;
+        const updatedComments = [
+            ...(Array.isArray(p.comments) ? p.comments : []),
+            {
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                authorName: profile.name || "Rehan",
+                text: text,
+                createdAt: Date.now()
+            }
+        ];
+        return { ...p, commentsOpen: true, comments: updatedComments };
+    });
+
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function startEditComment(feedKey, postId, commentId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    feed.editingComment = { postId: Number(postId), commentId: Number(commentId) };
+    renderFeed(feedKey);
+    const input = document.getElementById(`editCommentInput_${feedKey}_${Number(commentId)}`);
+    if (input) input.focus();
+}
+
+function cancelEditComment(feedKey) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    feed.editingComment = null;
+    renderFeed(feedKey);
+}
+
+function saveEditedComment(feedKey, postId, commentId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    const input = document.getElementById(`editCommentInput_${feedKey}_${Number(commentId)}`);
+    if (!input) return;
+    const updatedText = input.value.trim();
+    if (!updatedText) return;
+
+    feed.posts = feed.posts.map((p) => {
+        if (Number(p.id) !== Number(postId)) return p;
+        const nextComments = (p.comments || []).map((c) =>
+            Number(c.id) === Number(commentId) ? { ...c, text: updatedText } : c
+        );
+        return { ...p, comments: nextComments };
+    });
+
+    feed.editingComment = null;
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function deleteCommentFromPost(feedKey, postId, commentId) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    feed.posts = feed.posts.map((p) => {
+        if (Number(p.id) !== Number(postId)) return p;
+        const nextComments = (p.comments || []).filter((c) => Number(c.id) !== Number(commentId));
+        return { ...p, comments: nextComments };
+    });
+
+    if (
+        feed.editingComment &&
+        feed.editingComment.postId === Number(postId) &&
+        feed.editingComment.commentId === Number(commentId)
+    ) {
+        feed.editingComment = null;
+    }
+
+    saveData(feed.storageKey, feed.posts);
+    renderFeed(feedKey);
+}
+
+function closeAllPostMenus() {
+    document.querySelectorAll(".post-more-menu.open").forEach((menu) => {
+        menu.classList.remove("open");
+    });
+}
+
+function timeAgo(ts) {
+    const sec = Math.max(0, Math.floor((Date.now() - Number(ts || Date.now())) / 1000));
+    if (sec < 10) return "Just now";
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return `${hr}h ago`;
+    const day = Math.floor(hr / 24);
+    if (day < 7) return `${day}d ago`;
+    return new Date(Number(ts)).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+}
+
+function toggleComposer(feedKey) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    const form = document.getElementById(feed.formId);
+    const titleInput = document.getElementById(feed.titleInputId);
+    if (!form) return;
+    form.classList.toggle("collapsed");
+    if (!form.classList.contains("collapsed") && titleInput) {
+        titleInput.focus();
+    }
+}
+
+function handlePhotoPreview(event, feedKey) {
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    const file = event && event.target && event.target.files && event.target.files[0];
+    const wrap = document.getElementById(feed.previewWrapId);
+    const imgEl = document.getElementById(feed.previewImgId);
+    const msgEl = document.getElementById(feed.msgId);
+
+    if (!file) {
+        feed.draftPhoto = "";
+        if (wrap) wrap.hidden = true;
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function () {
+        const img = new Image();
+        img.onload = function () {
+            const maxW = 800;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            feed.draftPhoto = canvas.toDataURL("image/jpeg", 0.82);
+            if (imgEl) imgEl.src = feed.draftPhoto;
+            if (wrap) wrap.hidden = false;
+            if (msgEl) msgEl.textContent = "";
+        };
+        img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function renderCommentsMarkup(feedKey, post) {
+    const postId = Number(post.id);
+    const comments = Array.isArray(post.comments) ? post.comments : [];
+
+    const itemsHtml = comments.length
+        ? comments
+            .map((c) => {
+                const cId = Number(c.id);
+                const isEditingThis =
+                    feed.editingComment &&
+                    feed.editingComment.postId === postId &&
+                    feed.editingComment.commentId === cId;
+
+                const bodyHtml = isEditingThis
+                    ? `
+                        <div class="comment-edit-row">
+                            <input type="text" id="editCommentInput_${feedKey}_${cId}" class="comment-edit-input" value="${escText(c.text)}">
+                            <button type="button" class="comment-mini-btn" data-save-comment="${cId}" data-post-id="${postId}">Save</button>
+                            <button type="button" class="comment-mini-btn" data-cancel-comment="1">Cancel</button>
+                        </div>
+                    `
+                    : `<div class="comment-text">${escText(c.text)}</div>`;
+
+                return `
+                    <div class="comment-item" data-comment-id="${cId}">
+                        <div class="comment-top">
+                            <span class="comment-author">${escText(c.authorName || "Rehan")}</span>
+                            <span>${escText(timeAgo(c.createdAt))}</span>
+                        </div>
+                        ${bodyHtml}
+                        <div class="comment-btns">
+                            <button type="button" class="comment-mini-btn" data-edit-comment="${cId}" data-post-id="${postId}">Edit</button>
+                            <button type="button" class="comment-mini-btn del-comment" data-del-comment="${cId}" data-post-id="${postId}">Delete</button>
+                        </div>
+                    </div>
+                `;
+            })
+            .join("")
+        : `<p class="empty-saved" style="padding: 6px 0;">Abhi koi comment nahi hai.</p>`;
+
+    return `
+        <div class="comments-box" ${post.commentsOpen ? "" : "hidden"}>
+            <form class="comment-add-form" data-comment-form="${postId}">
+                <input type="text" id="commentInput_${feedKey}_${postId}" class="comment-add-input" placeholder="Comment likho..." required>
+                <button type="submit" class="comment-send-btn">Post</button>
+            </form>
+            <div class="comments-list">${itemsHtml}</div>
+        </div>
+    `;
+}
+
+function renderFeed(feedKey) {
+    ensureDeleteConfirmModal();
+    const feed = feeds[feedKey];
+    if (!feed) return;
+    const listEl = document.getElementById(feed.listId);
+    if (!listEl) return;
+
+    if (feed.posts.length === 0) {
+        listEl.innerHTML = `<p class="empty-community">Abhi koi post nahi hai. Upar Title aur Photo daal kar post karein.</p>`;
+        return;
+    }
+
+    listEl.innerHTML = feed.posts
+        .map((post) => {
+            const name = post.authorName || "Rehan";
+            const avatarHtml = post.authorPhoto
+                ? `<img src="${escText(post.authorPhoto)}" alt="${escText(name)}">`
+                : initialsOf(name);
+            const postId = Number(post.id);
+            const isEditing = feed.editingPostId === postId;
+
+            const titleBlock = isEditing
+                ? `
+                    <div class="post-edit-box">
+                        <input type="text" id="editPostInput_${feedKey}_${postId}" class="post-edit-input" value="${escText(post.title)}">
+                        <div class="post-edit-actions">
+                            <button type="button" class="post-save-edit-btn" data-save-edit="${postId}">Save</button>
+                            <button type="button" class="post-cancel-edit-btn" data-cancel-edit="${postId}">Cancel</button>
+                        </div>
+                    </div>
+                `
+                : `<h3 class="post-title-text">${escText(post.title)}</h3>`;
+
+            const heartSymbol = post.likedByMe ? "♥" : "♡";
+            const cCount = Array.isArray(post.comments) ? post.comments.length : 0;
+
+            return `
+                <article class="community-post-item" data-post-id="${postId}">
+                    <div class="post-top-bar">
+                        <div class="post-user-left">
+                            <div class="post-avatar">${avatarHtml}</div>
+                            <span class="post-user-name">${escText(name)}</span>
+                        </div>
+                        <div class="post-right-meta">
+                            <span class="post-time-right">${escText(timeAgo(post.createdAt))}</span>
+                            <div class="post-more-wrap">
+                                <button type="button" class="post-more-btn" data-more-btn="${postId}" title="More options" aria-label="More options">&#8942;</button>
+                                <div class="post-more-menu" data-more-menu="${postId}">
+                                    <button type="button" class="post-menu-item" data-edit-post="${postId}"><span>&#9998;</span><span>Edit Post</span></button>
+                                    <button type="button" class="post-menu-item delete-item" data-delete-post="${postId}"><span>&#128465;</span><span>Delete Post</span></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    ${titleBlock}
+                    <div class="post-photo-box">
+                        <img src="${escText(post.photo)}" alt="${escText(post.title)}">
+                    </div>
+                    <div class="post-footer-bar">
+                        <button type="button" class="post-action-btn ${post.likedByMe ? "liked" : ""}" data-like-post="${postId}" title="Like" aria-label="Like">
+                            <span>${heartSymbol}</span>
+                            <span>${post.likesCount}</span>
+                        </button>
+                        <button type="button" class="post-action-btn" data-toggle-comments="${postId}" title="Comments" aria-label="Comments">
+                            <span>💬</span>
+                            <span>${cCount}</span>
+                        </button>
+                    </div>
+                    ${renderCommentsMarkup(feedKey, post)}
+                </article>
+            `;
+        })
+        .join("");
+
+    listEl.querySelectorAll("[data-more-btn]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.moreBtn;
+            const menu = listEl.querySelector(`[data-more-menu="${id}"]`);
+            const wasOpen = menu && menu.classList.contains("open");
+            closeAllPostMenus();
+            if (menu && !wasOpen) menu.classList.add("open");
+        });
+    });
+
+    listEl.querySelectorAll("[data-edit-post]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            closeAllPostMenus();
+            startEditPost(feedKey, btn.dataset.editPost);
+        });
+    });
+
+    listEl.querySelectorAll("[data-delete-post]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            closeAllPostMenus();
+            openDeleteConfirmModal(feedKey, btn.dataset.deletePost);
+        });
+    });
+
+    listEl.querySelectorAll("[data-save-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => saveEditedPost(feedKey, btn.dataset.saveEdit));
+    });
+
+    listEl.querySelectorAll("[data-cancel-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => cancelEditPost(feedKey));
+    });
+
+    listEl.querySelectorAll("[data-like-post]").forEach((btn) => {
+        btn.addEventListener("click", () => togglePostLike(feedKey, btn.dataset.likePost));
+    });
+
+    listEl.querySelectorAll("[data-toggle-comments]").forEach((btn) => {
+        btn.addEventListener("click", () => toggleCommentsBox(feedKey, btn.dataset.toggleComments));
+    });
+
+    listEl.querySelectorAll("[data-comment-form]").forEach((form) => {
+        form.addEventListener("submit", (e) => addCommentToPost(feedKey, form.dataset.commentForm, e));
+    });
+
+    listEl.querySelectorAll("[data-edit-comment]").forEach((btn) => {
+        btn.addEventListener("click", () => startEditComment(feedKey, btn.dataset.postId, btn.dataset.editComment));
+    });
+
+    listEl.querySelectorAll("[data-save-comment]").forEach((btn) => {
+        btn.addEventListener("click", () => saveEditedComment(feedKey, btn.dataset.postId, btn.dataset.saveComment));
+    });
+
+    listEl.querySelectorAll("[data-cancel-comment]").forEach((btn) => {
+        btn.addEventListener("click", () => cancelEditComment(feedKey));
+    });
+
+    listEl.querySelectorAll("[data-del-comment]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteCommentFromPost(feedKey, btn.dataset.postId, btn.dataset.delComment));
+    });
+}
+
+function handlePostSubmit(event, feedKey) {
+    event.preventDefault();
+    const feed = feeds[feedKey];
+    if (!feed) return;
+
+    const titleInput = document.getElementById(feed.titleInputId);
+    const photoInput = document.getElementById(feed.photoInputId);
+    const wrap = document.getElementById(feed.previewWrapId);
+    const msgEl = document.getElementById(feed.msgId);
+
+    const title = titleInput ? titleInput.value.trim() : "";
+    if (!title) {
+        if (msgEl) msgEl.textContent = "Please enter a title.";
+        return;
+    }
+    if (!feed.draftPhoto) {
+        if (msgEl) msgEl.textContent = "Please select a photo.";
+        return;
+    }
+
+    const newPost = normalizePost({
+        id: Date.now(),
+        authorName: profile.name || "Rehan",
+        authorPhoto: profile.photo || "",
+        title: title,
+        photo: feed.draftPhoto,
+        createdAt: Date.now(),
+        likesCount: 0,
+        likedByMe: false,
+        commentsOpen: false,
+        comments: []
+    });
+
+    feed.posts.unshift(newPost);
+    if (!saveData(feed.storageKey, feed.posts)) {
+        feed.posts.shift();
+        if (msgEl) msgEl.textContent = "Storage full — chhoti photo try karo.";
+        return;
+    }
+
+    if (titleInput) titleInput.value = "";
+    if (photoInput) photoInput.value = "";
+    feed.draftPhoto = "";
+    if (wrap) wrap.hidden = true;
+    if (msgEl) msgEl.textContent = "Posted!";
+
+    renderFeed(feedKey);
+}
+
+// Navigation
+function navigateTo(viewName) {
+    if (viewName === "beacons") {
+        window.location.href = "https://beacons.ai/ogroyalgamer";
+        return;
+    }
+
+    const views = {
+        home: document.getElementById("homeView"),
+        pngs: document.getElementById("pngsView"),
+        mods: document.getElementById("modsView"),
+        community: document.getElementById("communityView"),
+        smp: document.getElementById("smpView"),
+        contact: document.getElementById("contactView"),
+        about: document.getElementById("aboutView"),
+        profile: document.getElementById("profileView")
+    };
+
+    Object.keys(views).forEach((key) => {
+        if (views[key]) {
+            views[key].hidden = key !== viewName;
+        }
+    });
+
+    document.querySelectorAll(".side-link").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === viewName);
+    });
+
+    if (viewName === "profile") {
+        renderSavedPngs();
+        renderSavedMods();
+        renderGoogleStatus();
+    } else if (viewName === "community") {
+        renderAuthorHeaders();
+        renderFeed("community");
+    } else if (viewName === "smp") {
+        renderAuthorHeaders();
+        renderFeed("smp");
+    } else if (viewName === "mods") {
+        renderMods();
+    }
+
+    if (window.innerWidth <= 768) {
+        closeMenu();
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    // PC par sidebar open aur phone par default closed
+    if (window.innerWidth > 768) {
+        openMenu();
+    } else {
+        closeMenu();
+    }
+
+    // Broken image fallback taaki missing file par ugly alt text na aaye
+    document.querySelectorAll("img").forEach((imgEl) => {
+        imgEl.addEventListener("error", function () {
+            if (imgEl.dataset.fallbackApplied) return;
+            imgEl.dataset.fallbackApplied = "1";
+            imgEl.style.opacity = "0.25";
+        });
+    });
+
+    initFirebaseAuth();
+    renderProfile();
+    renderGoogleStatus();
+    syncPngButtons();
+    renderSavedPngs();
+    renderSavedMods();
+    renderMods();
+    renderFeed("community");
+    renderFeed("smp");
+
+    document.querySelectorAll(".mod-cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            selectedCategory = btn.dataset.category || "All";
+            document.querySelectorAll(".mod-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            renderMods();
+        });
+    });
+
+    document.querySelectorAll(".mod-ver-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            selectedVersion = btn.dataset.version || "All";
+            document.querySelectorAll(".mod-ver-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            renderMods();
+        });
+    });
+
+    const modSearch = document.getElementById("modSearchInput");
+    if (modSearch) {
+        modSearch.addEventListener("input", () => {
+            modFilterText = modSearch.value || "";
+            renderMods();
+        });
+    }
+
+    const searchInput = document.getElementById("searchInput");
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+            const filter = searchInput.value.toLowerCase();
+            document.querySelectorAll("#pngGrid .card").forEach((card) => {
+                const pEl = card.querySelector("p");
+                const text = (pEl ? pEl.textContent : "").toLowerCase();
+                card.style.display = text.includes(filter) ? "flex" : "none";
+            });
+        });
+    }
+
+    document.querySelectorAll("#pngGrid .card").forEach((card) => {
+        const saveBtn = card.querySelector(".save-png-btn");
+        const id = card.dataset.id;
+        const pEl = card.querySelector("p");
+        const imgEl = card.querySelector("img");
+        const title = card.dataset.title || (pEl ? pEl.textContent.trim() : "PNG");
+        const img = card.dataset.img || (imgEl ? imgEl.getAttribute("src") : "");
+
+        if (saveBtn) {
+            saveBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                toggleSavePngById(id);
+            });
+        }
+
+        card.addEventListener("click", () => openPngPopup(img, title));
+    });
+
+    const popup = document.getElementById("popup");
+    const closePopupBtn = document.querySelector(".close");
+    if (closePopupBtn && popup) {
+        closePopupBtn.addEventListener("click", () => {
+            popup.style.display = "none";
+        });
+    }
+
+    const loginModal = document.getElementById("loginModal");
+    if (loginModal) {
+        loginModal.addEventListener("click", (e) => {
+            if (e.target === loginModal) closeLoginModal();
+        });
+    }
+
+    window.addEventListener("click", (e) => {
+        closeAllPostMenus();
+        if (popup && e.target === popup) popup.style.display = "none";
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+            e.preventDefault();
+            toggleMenu();
+            return;
+        }
+
+        if (e.key === "Escape") {
+            closeAllPostMenus();
+            const delModal = document.getElementById("deletePostConfirmModal");
+            if (delModal && delModal.classList.contains("open")) {
+                closeDeleteConfirmModal();
+            } else if (loginModal && loginModal.classList.contains("open")) {
+                closeLoginModal();
+            } else if (popup && popup.style.display === "flex") {
+                popup.style.display = "none";
+            } else {
+                const menu = document.getElementById("sideMenu");
+                if (menu && menu.classList.contains("open")) closeMenu();
+            }
+        }
+    });
+
+    window.addEventListener("scroll", () => {
+        const topBtn = document.getElementById("topBtn");
+        if (!topBtn) return;
+        topBtn.style.display = (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) ? "block" : "none";
+    });
+
+    const topBtn = document.getElementById("topBtn");
+    if (topBtn) {
+        topBtn.addEventListener("click", () => {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+    }
+});
