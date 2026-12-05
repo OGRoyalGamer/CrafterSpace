@@ -14,7 +14,7 @@
 
     <button id="topBtn" title="Go to top">↑</button>
 
-    <!-- Top Right Controls: Light/Dark Symbols + Login Button (Structure Only) -->
+    <!-- Top Right Controls: Light/Dark Symbols + Login Button -->
     <div class="top-controls">
         <div class="theme-switcher" aria-label="Theme Switcher">
             <button type="button" id="lightModeBtn" class="theme-btn" title="Light Mode" aria-label="Light Mode" onclick="setLightMode()">☀</button>
@@ -24,7 +24,7 @@
         <button type="button" id="loginOpenBtn" class="login-btn" title="Sign In" aria-label="Sign In" onclick="openLoginModal()">Login</button>
     </div>
 
-    <!-- Side Menu (Claude-inspired layout, hidebar/openbar toggle, 7 options + bottom profile) -->
+    <!-- Side Menu (9 options + bottom profile) -->
     <aside id="sideMenu" class="side-menu open" aria-label="Sidebar Menu">
         <div class="side-top">
             <span class="side-brand">CrafterSpace</span>
@@ -38,12 +38,14 @@
 
         <nav class="side-nav">
             <button type="button" class="side-link active" data-view="home" onclick="navigateTo('home')">1. Home</button>
-            <button type="button" class="side-link" data-view="mods" onclick="navigateTo('mods')">2. Minecraft Mods</button>
-            <button type="button" class="side-link" data-view="community" onclick="navigateTo('community')">3. Community</button>
-            <button type="button" class="side-link" data-view="beacons" onclick="navigateTo('beacons')">4. Beacons</button>
-            <button type="button" class="side-link" data-view="contact" onclick="navigateTo('contact')">5. Contact Us</button>
-            <button type="button" class="side-link" data-view="about" onclick="navigateTo('about')">6. About Us</button>
-            <button type="button" class="side-link" data-view="profile" onclick="navigateTo('profile')">7. Profile</button>
+            <button type="button" class="side-link" data-view="pngs" onclick="navigateTo('pngs')">2. Minecraft PNGs</button>
+            <button type="button" class="side-link" data-view="mods" onclick="navigateTo('mods')">3. Minecraft Mods</button>
+            <button type="button" class="side-link" data-view="community" onclick="navigateTo('community')">4. Community</button>
+            <button type="button" class="side-link" data-view="smp" onclick="navigateTo('smp')">5. Royal Smp</button>
+            <button type="button" class="side-link" data-view="beacons" onclick="navigateTo('beacons')">6. Beacons</button>
+            <button type="button" class="side-link" data-view="contact" onclick="navigateTo('contact')">7. Contact Us</button>
+            <button type="button" class="side-link" data-view="about" onclick="navigateTo('about')">8. About Us</button>
+            <button type="button" class="side-link" data-view="profile" onclick="navigateTo('profile')">9. Profile</button>
         </nav>
 
         <!-- Menu bar ke neeche left side mein profile photo -->
@@ -66,11 +68,98 @@
 
     <!-- MAIN CONTENT WRAPPER -->
     <div id="mainContent" class="main-content menu-open">
-        <!-- HOME VIEW (Hero + Search + PNG Grid) -->
-        <div id="homeView">
+
+        <!-- 1. HOME VIEW (Wikipedia-Style Creator Bio + Times New Roman + Channel Logo + Social Buttons) -->
+        <!-- <---- Ye yaha se aap edit karke apna bio aur social links badal sakte hai ----> -->
+        <section id="homeView" class="wiki-home-section">
+            <article class="wiki-paper">
+                <header class="wiki-header">
+                    <div class="wiki-title-block">
+                        <span class="wiki-kicker">From CrafterSpace Encyclopedia</span>
+                        <h1>Rehan (Royal Gamer)</h1>
+                        <p class="wiki-subtitle">Gaming Content Creator • Minecraft Builder &amp; Resource Designer • Hyderabad, India</p>
+                    </div>
+                </header>
+
+                <div class="wiki-body-grid">
+                    <div class="wiki-main-article">
+                        <p class="wiki-lead">
+                            <strong>Rehan</strong>, popularly known online as <strong>Royal Gamer</strong> (<code>@RoyalGamerRG06</code>), is an Indian gaming creator, Minecraft server administrator, and digital designer from Hyderabad, Telangana. He is the founder of <strong>CrafterSpace</strong> and host of the <strong>Royal SMP</strong> community.
+                        </p>
+
+                        <h2>Biography &amp; Creator Journey</h2>
+                        <p>
+                            Starting with gaming gameplay videos, short-form edits, and custom Minecraft resource captures, Rehan built a dedicated hub for creators looking for clean, transparent in-game PNG assets, curated Modrinth mod recommendations, and community interaction.
+                        </p>
+
+                        <h2>Projects &amp; Initiatives</h2>
+                        <ul class="wiki-list">
+                            <li><strong>CrafterSpace:</strong> A fan-made Minecraft asset workspace offering transparent item PNGs, Modrinth mod directories, and creator community boards.</li>
+                            <li><strong>Royal SMP:</strong> A cross-play Minecraft survival multiplayer experience bringing together builders, explorers, and community members.</li>
+                            <li><strong>Content Creation:</strong> Gaming videos, Shorts, Reels, custom thumbnails, and web development experiments.</li>
+                        </ul>
+
+                        <h2>Explore CrafterSpace</h2>
+                        <div class="wiki-quick-nav">
+                            <button type="button" class="wiki-action-btn primary" onclick="navigateTo('pngs')">Browse Minecraft PNGs →</button>
+                            <button type="button" class="wiki-action-btn" onclick="navigateTo('mods')">Explore Mods</button>
+                            <button type="button" class="wiki-action-btn" onclick="navigateTo('smp')">Visit Royal SMP</button>
+                        </div>
+                    </div>
+
+                    <!-- Wikipedia-style Infobox on Right -->
+                    <aside class="wiki-infobox" aria-label="Creator Summary Infobox">
+                        <div class="wiki-infobox-title">Royal Gamer</div>
+                        <div class="wiki-infobox-logo-wrap">
+                            <img src="Royal_Gamer_Logo.jpg" alt="Royal Gamer Channel Logo" class="wiki-channel-logo">
+                            <span class="wiki-caption">Official Channel Emblem</span>
+                        </div>
+                        <table class="wiki-info-table">
+                            <tbody>
+                                <tr>
+                                    <th>Known as</th>
+                                    <td>Rehan / Royal Gamer</td>
+                                </tr>
+                                <tr>
+                                    <th>Handle</th>
+                                    <td>@RoyalGamerRG06</td>
+                                </tr>
+                                <tr>
+                                    <th>Origin</th>
+                                    <td>Hyderabad, India</td>
+                                </tr>
+                                <tr>
+                                    <th>Focus</th>
+                                    <td>Minecraft, Free Fire, Design &amp; Web</td>
+                                </tr>
+                                <tr>
+                                    <th>Projects</th>
+                                    <td>CrafterSpace, Royal SMP</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </aside>
+                </div>
+
+                <!-- Bottom Social Media Buttons -->
+                <footer class="wiki-social-footer">
+                    <h2>Official Links &amp; Social Media</h2>
+                    <div class="wiki-social-buttons">
+                        <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer" class="social-pill-btn">YouTube</a>
+                        <a href="https://beacons.ai/ogroyalgamer" target="_blank" rel="noopener noreferrer" class="social-pill-btn">Beacons Hub</a>
+                        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="social-pill-btn">Instagram</a>
+                        <a href="https://discord.com" target="_blank" rel="noopener noreferrer" class="social-pill-btn">Discord Server</a>
+                        <button type="button" class="social-pill-btn" onclick="navigateTo('contact')">Contact Email</button>
+                    </div>
+                </footer>
+            </article>
+        </section>
+
+        <!-- 2. MINECRAFT PNGs VIEW -->
+        <div id="pngsView" hidden>
             <section class="hero">
                 <img src="Crafting_Table_29_JE1.webp" class="hero-logo" alt="Crafting Table">
-                <h1>CrafterSpace</h1>
+                <h1>Minecraft PNGs</h1>
                 <p>Download High Quality Minecraft PNGs</p>
             </section>
 
@@ -165,7 +254,7 @@
             </section>
         </div>
 
-        <!-- MINECRAFT MODS VIEW (Modrinth-style filters + sidebar versions + Modrinth links) -->
+        <!-- 3. MINECRAFT MODS VIEW -->
         <!-- <---- Ye yaha se aap edit karke mods ke links aur photos daal sakte hai (data script.js mein hai) ----> -->
         <section id="modsView" class="sub-page" hidden>
             <div class="mods-page-wrap">
@@ -177,7 +266,6 @@
                     <input type="search" id="modSearchInput" class="mod-search-input" placeholder="Search mods...">
                 </div>
 
-                <!-- Top Modrinth-style Category Filters -->
                 <div class="mod-category-bar" id="modCategoryBar" role="tablist" aria-label="Mod Categories">
                     <button type="button" class="mod-cat-btn active" data-category="All">All</button>
                     <button type="button" class="mod-cat-btn" data-category="Fabric">Fabric</button>
@@ -187,7 +275,6 @@
                     <button type="button" class="mod-cat-btn" data-category="Data Pack">Data Pack</button>
                 </div>
 
-                <!-- Side Versions Filter + Mods Grid -->
                 <div class="mods-layout">
                     <aside class="mod-versions-sidebar" aria-label="Game Versions">
                         <h3>Versions</h3>
@@ -202,13 +289,13 @@
 
                     <div class="mods-main-col">
                         <div id="modsGrid" class="mods-grid"></div>
-                        <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to PNGs</button>
+                        <button type="button" class="back-home-btn" onclick="navigateTo('pngs')">← Back to PNGs</button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- COMMUNITY VIEW (3rd Menu Option) -->
+        <!-- 4. COMMUNITY VIEW -->
         <section id="communityView" class="sub-page" hidden>
             <div class="sub-page-card community-card-wrap">
                 <div class="community-header">
@@ -219,15 +306,15 @@
                             <span>Community Feed</span>
                         </div>
                     </div>
-                    <button type="button" id="toggleComposerBtn" class="community-post-btn" onclick="toggleComposer()">Post</button>
+                    <button type="button" id="toggleComposerBtn" class="community-post-btn" onclick="toggleComposer('community')">Post</button>
                 </div>
 
-                <form id="communityPostForm" class="community-form" onsubmit="handleCommunityPostSubmit(event)">
+                <form id="communityPostForm" class="community-form" onsubmit="handlePostSubmit(event, 'community')">
                     <label for="communityTitleInput">Post Title</label>
                     <input type="text" id="communityTitleInput" placeholder="Apne screenshot ya build ka title likho..." required>
 
                     <label for="communityPhotoInput">Photo</label>
-                    <input type="file" id="communityPhotoInput" accept="image/*" required onchange="handleCommunityPhotoPreview(event)">
+                    <input type="file" id="communityPhotoInput" accept="image/*" required onchange="handlePhotoPreview(event, 'community')">
 
                     <div id="communityPhotoPreviewWrap" class="community-preview-wrap" hidden>
                         <img id="communityPhotoPreviewImg" src="" alt="Selected photo preview">
@@ -243,36 +330,77 @@
             </div>
         </section>
 
-        <!-- CONTACT US VIEW -->
-        <section id="contactView" class="sub-page" hidden>
-            <div class="sub-page-card">
-                <h2>Contact Us</h2>
-                <p>Creator & feedback contact: <a href="mailto:youremail@gmail.com">youremail@gmail.com</a></p>
-                <p>YouTube: <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer">@RoyalGamerRG06</a></p>
-                <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to PNGs</button>
+        <!-- 5. ROYAL SMP VIEW -->
+        <section id="smpView" class="sub-page" hidden>
+            <div class="sub-page-card community-card-wrap">
+                <div class="community-header">
+                    <div class="community-author-left">
+                        <div id="smpHeaderAvatar" class="community-header-avatar">CS</div>
+                        <div class="community-author-meta">
+                            <strong id="smpHeaderName">Rehan</strong>
+                            <span>Royal Smp • Members Feed</span>
+                        </div>
+                    </div>
+                    <button type="button" id="toggleSmpComposerBtn" class="community-post-btn" onclick="toggleComposer('smp')">Post</button>
+                </div>
+
+                <form id="smpPostForm" class="community-form" onsubmit="handlePostSubmit(event, 'smp')">
+                    <label for="smpTitleInput">Royal Smp Post Title</label>
+                    <input type="text" id="smpTitleInput" placeholder="Royal Smp build, event ya moment ka title likho..." required>
+
+                    <label for="smpPhotoInput">Photo</label>
+                    <input type="file" id="smpPhotoInput" accept="image/*" required onchange="handlePhotoPreview(event, 'smp')">
+
+                    <div id="smpPhotoPreviewWrap" class="community-preview-wrap" hidden>
+                        <img id="smpPhotoPreviewImg" src="" alt="Selected Royal Smp photo preview">
+                    </div>
+
+                    <div class="community-form-actions">
+                        <button type="submit" class="community-post-btn">Publish to Royal Smp</button>
+                        <span id="smpFormMsg" class="community-form-msg"></span>
+                    </div>
+                </form>
+
+                <div id="smpPostsList" class="community-posts-list"></div>
             </div>
         </section>
 
-        <!-- ABOUT US VIEW -->
+        <!-- 7. CONTACT US VIEW -->
+        <section id="contactView" class="sub-page" hidden>
+            <div class="sub-page-card">
+                <h2>Contact Us</h2>
+                <p>Creator &amp; feedback contact: <a href="mailto:youremail@gmail.com">youremail@gmail.com</a></p>
+                <p>YouTube: <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer">@RoyalGamerRG06</a></p>
+                <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to Home</button>
+            </div>
+        </section>
+
+        <!-- 8. ABOUT US VIEW -->
         <section id="aboutView" class="sub-page" hidden>
             <div class="sub-page-card">
                 <h2>About Us</h2>
                 <p>CrafterSpace is a Minecraft PNG resource workspace built by Rehan (Royal Gamer) for creators, thumbnail makers, and editors.</p>
-                <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to PNGs</button>
+                <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to Home</button>
             </div>
         </section>
 
-        <!-- PROFILE VIEW (Photo upload/change + Saved PNGs + Saved Mods) -->
+        <!-- 9. PROFILE VIEW -->
         <section id="profileView" class="sub-page" hidden>
             <div class="sub-page-card profile-page-card">
                 <h2>Profile</h2>
-                <p class="sub-muted">Profile photo upload/change karein aur apni saved PNGs & Saved Mods dekhein.</p>
+                <p class="sub-muted">Profile photo upload/change karein aur apni saved PNGs &amp; Saved Mods dekhein.</p>
 
                 <div class="profile-editor">
                     <div id="profilePreviewBox" class="profile-preview-box">CS</div>
                     <div class="profile-controls">
                         <label for="profileNameInput">Display Name</label>
                         <input type="text" id="profileNameInput" placeholder="Apna naam likho" oninput="updateProfileName(this.value)">
+
+                        <div class="google-account-box">
+                            <span id="profileGoogleStatus" class="google-status-pill">Google Not Connected</span>
+                            <span id="profileGoogleEmail" class="google-email-text">Email: Not signed in</span>
+                            <button type="button" id="profileGoogleLogoutBtn" class="google-signout-btn" hidden onclick="signOutGoogle()">Sign Out</button>
+                        </div>
 
                         <div class="profile-btn-row">
                             <button type="button" class="profile-upload-btn" onclick="triggerProfileUpload()">Upload / Change Photo</button>
@@ -291,7 +419,7 @@
                     <div id="savedPngsGrid" class="saved-pngs-grid"></div>
                 </div>
 
-                <!-- Saved Mods (Saved PNGs ke bilkul neeche) -->
+                <!-- Saved Mods -->
                 <div class="saved-section saved-mods-section">
                     <div class="saved-header">
                         <h3>Saved Mods</h3>
@@ -304,7 +432,7 @@
 
         <footer class="site-footer">
             <div class="footer-content">
-                <p class="copyright-text">© 2026 All Rights Reserved.</p>
+                <p class="copyright-text">&copy; 2026 All Rights Reserved.</p>
                 <p class="disclaimer-text">
                     <strong>Disclaimer:</strong> This website is a fan-made resource center. All Minecraft assets, transparent PNGs, and in-game item renders showcased here were individually captured via in-game screenshots by the creator. We do not own, claim ownership of, or sell any Minecraft assets, brands, or trademarks. All original intellectual property rights belong entirely to <strong>Mojang Studios</strong> and <strong>Microsoft</strong>. This site is not affiliated with, endorsed by, or associated with Mojang Studios in any official capacity.
                 </p>
@@ -315,19 +443,26 @@
     <!-- Popup -->
     <div class="popup" id="popup">
         <div class="popup-content">
-            <span class="close">×</span>
+            <span class="close">&times;</span>
             <img id="popupImg" src="" alt="">
             <h3 id="popupTitle"></h3>
             <a id="downloadBtn" download>Download PNG</a>
         </div>
     </div>
 
-    <!-- Login Modal Structure Only (Firebase Auth abhi connect nahi kiya hai) -->
+    <!-- Login Modal with Continue with Google -->
     <div class="login-modal" id="loginModal" aria-hidden="true">
         <div class="login-card">
-            <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">×</button>
+            <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">&times;</button>
             <h2>Login to CrafterSpace</h2>
-            <p class="login-sub">Account UI structure preview (Firebase Auth coming later)</p>
+            <p class="login-sub">Apne Google account se connect karein</p>
+
+            <button type="button" id="googleSignInBtn" class="google-signin-btn" onclick="signInWithGoogle()">
+                <span>G</span>
+                <span>Continue with Google</span>
+            </button>
+
+            <div class="google-divider"><span>or</span></div>
 
             <form class="login-form" onsubmit="event.preventDefault(); closeLoginModal();">
                 <label for="loginEmail">Email</label>
@@ -336,7 +471,7 @@
                 <label for="loginPassword">Password</label>
                 <input type="password" id="loginPassword" placeholder="••••••••" disabled>
 
-                <button type="submit" class="login-submit-btn" disabled>Sign In (Structure Only)</button>
+                <button type="submit" class="login-submit-btn" disabled>Email Sign In (Coming Soon)</button>
             </form>
         </div>
     </div>
