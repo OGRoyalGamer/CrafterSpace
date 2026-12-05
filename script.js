@@ -48,10 +48,22 @@ const MINECRAFT_MODS_LIST = [
 ];
 // <---- Yahan tak mods list hai; upar naye objects add/edit kar sakte hain ---->
 
+// Firebase Web App Config (CrafterSpace)
+const firebaseConfig = {
+    apiKey: "AIzaSyBnJjoIqvSA_FdJ9PeTHY3kQCRPDaUJOhw",
+    authDomain: "crafterspace-41a41.firebaseapp.com",
+    projectId: "crafterspace-41a41",
+    storageBucket: "crafterspace-41a41.firebasestorage.app",
+    messagingSenderId: "173170761662",
+    appId: "1:173170761662:web:5249c33a3aee0e943ba3ef",
+    measurementId: "G-25F7HMV589"
+};
+
 const PROFILE_KEY = "crafterspace_profile_v1";
 const SAVED_PNGS_KEY = "crafterspace_saved_pngs_v1";
 const SAVED_MODS_KEY = "crafterspace_saved_mods_v1";
-const POSTS_KEY = "crafterspace_community_posts_v1";
+const COMMUNITY_POSTS_KEY = "crafterspace_community_posts_v1";
+const SMP_POSTS_KEY = "crafterspace_royalsmp_posts_v1";
 
 function loadData(key, fallback) {
     try {
@@ -73,10 +85,10 @@ function saveData(key, value) {
 
 function escText(str) {
     return String(str || "")
-        .split("&").join("&")
-        .split("<").join("<")
-        .split(">").join(">")
-        .split('"').join("");
+        .split("&").join("&amp;")
+        .split("<").join("&lt;")
+        .split(">").join("&gt;")
+        .split('"').join("&quot;");
 }
 
 function initialsOf(name) {
@@ -164,16 +176,21 @@ let profile = {
     photo: (savedProfile && savedProfile.photo) || ""
 };
 
-function renderCommunityAuthorHeader() {
-    const avatarEl = document.getElementById("communityHeaderAvatar");
-    const nameEl = document.getElementById("communityHeaderName");
+function renderAuthorHeaders() {
     const displayName = profile.name || "Rehan";
     const avatarMarkup = profile.photo
         ? `<img src="${profile.photo}" alt="${escText(displayName)}">`
         : initialsOf(displayName);
 
-    if (avatarEl) avatarEl.innerHTML = avatarMarkup;
-    if (nameEl) nameEl.textContent = displayName;
+    const cAvatar = document.getElementById("communityHeaderAvatar");
+    const cName = document.getElementById("communityHeaderName");
+    const sAvatar = document.getElementById("smpHeaderAvatar");
+    const sName = document.getElementById("smpHeaderName");
+
+    if (cAvatar) cAvatar.innerHTML = avatarMarkup;
+    if (cName) cName.textContent = displayName;
+    if (sAvatar) sAvatar.innerHTML = avatarMarkup;
+    if (sName) sName.textContent = displayName;
 }
 
 function renderProfile() {
@@ -194,7 +211,7 @@ function renderProfile() {
         nameInput.value = displayName;
     }
 
-    renderCommunityAuthorHeader();
+    renderAuthorHeaders();
 }
 
 function updateProfileName(value) {
@@ -246,6 +263,92 @@ function removeProfilePhoto() {
     profile.photo = "";
     saveData(PROFILE_KEY, profile);
     renderProfile();
+}
+
+// Firebase Google Auth
+let authInstance = null;
+let currentGoogleUser = null;
+
+function renderGoogleStatus() {
+    const pill = document.getElementById("profileGoogleStatus");
+    const emailEl = document.getElementById("profileGoogleEmail");
+    const logoutBtn = document.getElementById("profileGoogleLogoutBtn");
+    const loginTopBtn = document.getElementById("loginOpenBtn");
+
+    if (currentGoogleUser && currentGoogleUser.email) {
+        if (pill) {
+            pill.textContent = "Google Connected";
+            pill.classList.add("connected");
+        }
+        if (emailEl) {
+            emailEl.textContent = "Email: " + currentGoogleUser.email;
+        }
+        if (logoutBtn) logoutBtn.hidden = false;
+        if (loginTopBtn) loginTopBtn.textContent = "Google Connected";
+    } else {
+        if (pill) {
+            pill.textContent = "Google Not Connected";
+            pill.classList.remove("connected");
+        }
+        if (emailEl) {
+            emailEl.textContent = "Email: Not signed in";
+        }
+        if (logoutBtn) logoutBtn.hidden = true;
+        if (loginTopBtn) loginTopBtn.textContent = "Login";
+    }
+}
+
+function initFirebaseAuth() {
+    if (typeof window.firebase === "undefined") return;
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    authInstance = firebase.auth();
+
+    authInstance.onAuthStateChanged(function (user) {
+        currentGoogleUser = user || null;
+        if (user) {
+            if (!savedProfile || !savedProfile.name) {
+                profile.name = user.displayName || "Rehan";
+            }
+            if (user.photoURL && !profile.photo) {
+                profile.photo = user.photoURL;
+            }
+            saveData(PROFILE_KEY, profile);
+            renderProfile();
+        }
+        renderGoogleStatus();
+    });
+}
+
+function signInWithGoogle() {
+    if (!authInstance) initFirebaseAuth();
+    if (!authInstance) {
+        alert("Firebase SDK load nahi hua.");
+        return;
+    }
+
+    const provider = new firebase.auth.GoogleAuthProvider();
+    authInstance
+        .signInWithPopup(provider)
+        .then(function (result) {
+            currentGoogleUser = result.user || null;
+            renderGoogleStatus();
+            closeLoginModal();
+        })
+        .catch(function (err) {
+            if (err && err.code !== "auth/popup-closed-by-user") {
+                alert("Google login error: " + (err.message || err.code));
+            }
+        });
+}
+
+function signOutGoogle() {
+    if (!authInstance) return;
+    authInstance.signOut().then(function () {
+        currentGoogleUser = null;
+        renderGoogleStatus();
+    });
 }
 
 // Saved PNGs & Saved Mods State
@@ -302,7 +405,7 @@ function renderSavedPngs() {
     if (!grid) return;
 
     if (savedPngs.length === 0) {
-        grid.innerHTML = `<p class="empty-saved">Abhi koi PNG save nahi hui. Home par kisi bhi card ke Save symbol par click karein.</p>`;
+        grid.innerHTML = `<p class="empty-saved">Abhi koi PNG save nahi hui. Minecraft PNGs section mein kisi bhi card ke Save symbol par click karein.</p>`;
         return;
     }
 
@@ -457,297 +560,26 @@ function renderMods() {
     });
 }
 
-// Community Posts
-let pendingPostPhoto = "";
-let posts = Array.isArray(loadData(POSTS_KEY, [])) ? loadData(POSTS_KEY, []) : [];
-
-function timeAgo(ts) {
-    const sec = Math.max(0, Math.floor((Date.now() - Number(ts || Date.now())) / 1000));
-    if (sec < 10) return "Just now";
-    if (sec < 60) return `${sec}s ago`;
-    const min = Math.floor(sec / 60);
-    if (min < 60) return `${min}m ago`;
-    const hr = Math.floor(min / 60);
-    if (hr < 24) return `${hr}h ago`;
-    const day = Math.floor(hr / 24);
-    if (day < 7) return `${day}d ago`;
-    return new Date(Number(ts)).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
-}
-
-function toggleComposer() {
-    const form = document.getElementById("communityPostForm");
-    const titleInput = document.getElementById("communityTitleInput");
-    if (!form) return;
-    form.classList.toggle("collapsed");
-    if (!form.classList.contains("collapsed") && titleInput) {
-        titleInput.focus();
-    }
-}
-
-function handleCommunityPhotoPreview(event) {
-    const file = event && event.target && event.target.files && event.target.files[0];
-    const wrap = document.getElementById("communityPhotoPreviewWrap");
-    const imgEl = document.getElementById("communityPhotoPreviewImg");
-    const msgEl = document.getElementById("communityFormMsg");
-
-    if (!file) {
-        pendingPostPhoto = "";
-        if (wrap) wrap.hidden = true;
-        return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = function () {
-        const img = new Image();
-        img.onload = function () {
-            const maxW = 800;
-            const scale = img.width > maxW ? maxW / img.width : 1;
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.width * scale));
-            canvas.height = Math.max(1, Math.round(img.height * scale));
-            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-
-            pendingPostPhoto = canvas.toDataURL("image/jpeg", 0.82);
-            if (imgEl) imgEl.src = pendingPostPhoto;
-            if (wrap) wrap.hidden = false;
-            if (msgEl) msgEl.textContent = "";
-        };
-        img.src = reader.result;
+// Feeds State: "community" (4th option) & "smp" (5th option - Royal Smp)
+function normalizePost(post) {
+    return {
+        id: Number(post.id) || Date.now(),
+        authorName: post.authorName || "Rehan",
+        authorPhoto: post.authorPhoto || "",
+        title: post.title || "",
+        photo: post.photo || "",
+        createdAt: Number(post.createdAt) || Date.now(),
+        likesCount: Number(post.likesCount) || 0,
+        likedByMe: Boolean(post.likedByMe),
+        commentsOpen: Boolean(post.commentsOpen),
+        comments: Array.isArray(post.comments) ? post.comments : []
     };
-    reader.readAsDataURL(file);
 }
 
-function renderCommunityPosts() {
-    const listEl = document.getElementById("communityPostsList");
-    if (!listEl) return;
-
-    if (posts.length === 0) {
-        listEl.innerHTML = `<p class="empty-community">Abhi koi community post nahi hai. Upar Title aur Photo daal kar post karein.</p>`;
-        return;
-    }
-
-    listEl.innerHTML = posts
-        .map((post) => {
-            const name = post.authorName || "Rehan";
-            const avatarHtml = post.authorPhoto
-                ? `<img src="${escText(post.authorPhoto)}" alt="${escText(name)}">`
-                : initialsOf(name);
-
-            return `
-                <article class="community-post-item">
-                    <div class="post-top-bar">
-                        <div class="post-user-left">
-                            <div class="post-avatar">${avatarHtml}</div>
-                            <span class="post-user-name">${escText(name)}</span>
-                        </div>
-                        <span class="post-time-right">${escText(timeAgo(post.createdAt))}</span>
-                    </div>
-                    <h3 class="post-title-text">${escText(post.title)}</h3>
-                    <div class="post-photo-box">
-                        <img src="${escText(post.photo)}" alt="${escText(post.title)}">
-                    </div>
-                </article>
-            `;
-        })
-        .join("");
-}
-
-function handleCommunityPostSubmit(event) {
-    event.preventDefault();
-    const titleInput = document.getElementById("communityTitleInput");
-    const photoInput = document.getElementById("communityPhotoInput");
-    const wrap = document.getElementById("communityPhotoPreviewWrap");
-    const msgEl = document.getElementById("communityFormMsg");
-
-    const title = titleInput ? titleInput.value.trim() : "";
-    if (!title) {
-        if (msgEl) msgEl.textContent = "Please enter a title.";
-        return;
-    }
-    if (!pendingPostPhoto) {
-        if (msgEl) msgEl.textContent = "Please select a photo.";
-        return;
-    }
-
-    const newPost = {
-        id: Date.now(),
-        authorName: profile.name || "Rehan",
-        authorPhoto: profile.photo || "",
-        title: title,
-        photo: pendingPostPhoto,
-        createdAt: Date.now()
-    };
-
-    posts.unshift(newPost);
-    if (!saveData(POSTS_KEY, posts)) {
-        posts.shift();
-        if (msgEl) msgEl.textContent = "Storage full — chhoti photo try karo.";
-        return;
-    }
-
-    if (titleInput) titleInput.value = "";
-    if (photoInput) photoInput.value = "";
-    pendingPostPhoto = "";
-    if (wrap) wrap.hidden = true;
-    if (msgEl) msgEl.textContent = "Posted!";
-
-    renderCommunityPosts();
-}
-
-// Navigation
-function navigateTo(viewName) {
-    if (viewName === "beacons") {
-        window.location.href = "https://beacons.ai/ogroyalgamer";
-        return;
-    }
-
-    const views = {
-        home: document.getElementById("homeView"),
-        mods: document.getElementById("modsView"),
-        community: document.getElementById("communityView"),
-        contact: document.getElementById("contactView"),
-        about: document.getElementById("aboutView"),
-        profile: document.getElementById("profileView")
-    };
-
-    Object.keys(views).forEach((key) => {
-        if (views[key]) {
-            views[key].hidden = key !== viewName;
-        }
-    });
-
-    document.querySelectorAll(".side-link").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.view === viewName);
-    });
-
-    if (viewName === "profile") {
-        renderSavedPngs();
-        renderSavedMods();
-    } else if (viewName === "community") {
-        renderCommunityAuthorHeader();
-        renderCommunityPosts();
-    } else if (viewName === "mods") {
-        renderMods();
-    }
-
-    if (window.innerWidth <= 768) {
-        closeMenu();
-    }
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-document.addEventListener("DOMContentLoaded", function () {
-    syncMenuState();
-    renderProfile();
-    syncPngButtons();
-    renderSavedPngs();
-    renderSavedMods();
-    renderMods();
-    renderCommunityPosts();
-
-    document.querySelectorAll(".mod-cat-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            selectedCategory = btn.dataset.category || "All";
-            document.querySelectorAll(".mod-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
-            renderMods();
-        });
-    });
-
-    document.querySelectorAll(".mod-ver-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            selectedVersion = btn.dataset.version || "All";
-            document.querySelectorAll(".mod-ver-btn").forEach((b) => b.classList.toggle("active", b === btn));
-            renderMods();
-        });
-    });
-
-    const modSearch = document.getElementById("modSearchInput");
-    if (modSearch) {
-        modSearch.addEventListener("input", () => {
-            modFilterText = modSearch.value || "";
-            renderMods();
-        });
-    }
-
-    const searchInput = document.getElementById("searchInput");
-    if (searchInput) {
-        searchInput.addEventListener("input", () => {
-            const filter = searchInput.value.toLowerCase();
-            document.querySelectorAll("#pngGrid .card").forEach((card) => {
-                const pEl = card.querySelector("p");
-                const text = (pEl ? pEl.textContent : "").toLowerCase();
-                card.style.display = text.includes(filter) ? "flex" : "none";
-            });
-        });
-    }
-
-    document.querySelectorAll("#pngGrid .card").forEach((card) => {
-        const saveBtn = card.querySelector(".save-png-btn");
-        const id = card.dataset.id;
-        const pEl = card.querySelector("p");
-        const imgEl = card.querySelector("img");
-        const title = card.dataset.title || (pEl ? pEl.textContent.trim() : "PNG");
-        const img = card.dataset.img || (imgEl ? imgEl.getAttribute("src") : "");
-
-        if (saveBtn) {
-            saveBtn.addEventListener("click", (e) => {
-                e.stopPropagation();
-                toggleSavePngById(id);
-            });
-        }
-
-        card.addEventListener("click", () => openPngPopup(img, title));
-    });
-
-    const popup = document.getElementById("popup");
-    const closePopupBtn = document.querySelector(".close");
-    if (closePopupBtn && popup) {
-        closePopupBtn.addEventListener("click", () => {
-            popup.style.display = "none";
-        });
-    }
-
-    const loginModal = document.getElementById("loginModal");
-    if (loginModal) {
-        loginModal.addEventListener("click", (e) => {
-            if (e.target === loginModal) closeLoginModal();
-        });
-    }
-
-    window.addEventListener("click", (e) => {
-        if (popup && e.target === popup) popup.style.display = "none";
-    });
-
-    document.addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
-            e.preventDefault();
-            toggleMenu();
-            return;
-        }
-
-        if (e.key === "Escape") {
-            if (loginModal && loginModal.classList.contains("open")) {
-                closeLoginModal();
-            } else if (popup && popup.style.display === "flex") {
-                popup.style.display = "none";
-            } else {
-                const menu = document.getElementById("sideMenu");
-                if (menu && menu.classList.contains("open")) closeMenu();
-            }
-        }
-    });
-
-    window.addEventListener("scroll", () => {
-        const topBtn = document.getElementById("topBtn");
-        if (!topBtn) return;
-        topBtn.style.display = (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) ? "block" : "none";
-    });
-
-    const topBtn = document.getElementById("topBtn");
-    if (topBtn) {
-        topBtn.addEventListener("click", () => {
-            window.scrollTo({ top: 0, behavior: "smooth" });
-        });
-    }
-});
+const feeds = {
+    community: {
+        storageKey: COMMUNITY_POSTS_KEY,
+        formId: "communityPostForm",
+        titleInputId: "communityTitleInput",
+        photoInputId: "communityPhotoInput",
+ 
