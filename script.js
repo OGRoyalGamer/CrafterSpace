@@ -48,6 +48,9 @@ const MINECRAFT_MODS_LIST = [
 ];
 // <---- Yahan tak mods list hai; upar naye objects add/edit kar sakte hain ---->
 
+// Backend URL (Jab Render/Railway par deploy karo toh yahan live URL daal dena)
+const BACKEND_URL = "http://localhost:5000";
+
 // Firebase Web App Config (CrafterSpace)
 const firebaseConfig = {
     apiKey: "AIzaSyBnJjoIqvSA_FdJ9PeTHY3kQCRPDaUJOhw",
@@ -120,9 +123,23 @@ function toggleDarkMode() {
 }
 
 // Login Modal Structure Controls
+let isRegisterMode = false;
+
+function toggleAuthMode() {
+    isRegisterMode = !isRegisterMode;
+    const submitBtn = document.getElementById("emailSubmitBtn");
+    const toggleBtn = document.getElementById("toggleAuthModeBtn");
+    const errEl = document.getElementById("authErrorMsg");
+    if (errEl) errEl.textContent = "";
+    if (submitBtn) submitBtn.textContent = isRegisterMode ? "Create Account with Email" : "Sign In with Email";
+    if (toggleBtn) toggleBtn.textContent = isRegisterMode ? "Already have an account? Sign In" : "New user? Create Account";
+}
+
 function openLoginModal() {
     const modal = document.getElementById("loginModal");
     if (!modal) return;
+    const errEl = document.getElementById("authErrorMsg");
+    if (errEl) errEl.textContent = "";
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
 }
@@ -214,10 +231,101 @@ function renderProfile() {
     renderAuthorHeaders();
 }
 
+// Saved PNGs & Saved Mods State
+let savedPngs = Array.isArray(loadData(SAVED_PNGS_KEY, [])) ? loadData(SAVED_PNGS_KEY, []) : [];
+let savedMods = Array.isArray(loadData(SAVED_MODS_KEY, [])) ? loadData(SAVED_MODS_KEY, []) : [];
+
+// Backend Sync Helpers
+let authInstance = null;
+let currentAuthUser = null;
+
+function getActiveUserEmail() {
+    return (currentAuthUser && currentAuthUser.email) ? currentAuthUser.email.trim().toLowerCase() : "";
+}
+
+async function syncUserDataToBackend() {
+    saveData(PROFILE_KEY, profile);
+    saveData(SAVED_PNGS_KEY, savedPngs);
+    saveData(SAVED_MODS_KEY, savedMods);
+
+    const email = getActiveUserEmail();
+    if (!email) return;
+
+    try {
+        await fetch(`${BACKEND_URL}/api/user-data`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email,
+                profile,
+                savedPngs,
+                savedMods
+            })
+        });
+    } catch {
+        // Backend offline ho toh local cache safe rahega
+    }
+}
+
+async function loadSessionFromBackend(user) {
+    const email = (user && user.email) ? user.email.trim().toLowerCase() : "";
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/auth/session`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email,
+                displayName: (user && user.displayName) || profile.name || "Rehan",
+                photoURL: (user && user.photoURL) || ""
+            })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (data.user) {
+            if (data.user.profile) {
+                profile = {
+                    name: data.user.profile.name || (user && user.displayName) || "Rehan",
+                    photo: data.user.profile.photo || (user && user.photoURL) || ""
+                };
+                saveData(PROFILE_KEY, profile);
+            }
+            if (Array.isArray(data.user.savedPngs)) {
+                savedPngs = data.user.savedPngs;
+                saveData(SAVED_PNGS_KEY, savedPngs);
+            }
+            if (Array.isArray(data.user.savedMods)) {
+                savedMods = data.user.savedMods;
+                saveData(SAVED_MODS_KEY, savedMods);
+            }
+        }
+
+        if (Array.isArray(data.communityPosts)) {
+            feeds.community.posts = data.communityPosts.map(normalizePost);
+            saveData(COMMUNITY_POSTS_KEY, feeds.community.posts);
+        }
+        if (Array.isArray(data.smpPosts)) {
+            feeds.smp.posts = data.smpPosts.map(normalizePost);
+            saveData(SMP_POSTS_KEY, feeds.smp.posts);
+        }
+
+        renderProfile();
+        syncPngButtons();
+        syncModButtons();
+        renderSavedPngs();
+        renderSavedMods();
+        renderMods();
+        renderFeed("community");
+        renderFeed("smp");
+    } catch {
+        // Agar backend server start nahi hua hai toh local data dikhega
+    }
+}
+
 function updateProfileName(value) {
     profile.name = String(value || "").trim() || "Rehan";
-    saveData(PROFILE_KEY, profile);
     renderProfile();
+    syncUserDataToBackend();
 }
 
 function triggerProfileUpload() {
@@ -250,8 +358,8 @@ function handleProfilePhotoUpload(event) {
                 size
             );
             profile.photo = canvas.toDataURL("image/jpeg", 0.85);
-            saveData(PROFILE_KEY, profile);
             renderProfile();
+            syncUserDataToBackend();
         };
         img.src = reader.result;
     };
@@ -261,13 +369,9 @@ function handleProfilePhotoUpload(event) {
 
 function removeProfilePhoto() {
     profile.photo = "";
-    saveData(PROFILE_KEY, profile);
     renderProfile();
+    syncUserDataToBackend();
 }
-
-// Firebase Google Auth
-let authInstance = null;
-let currentGoogleUser = null;
 
 function renderGoogleStatus() {
     const pill = document.getElementById("profileGoogleStatus");
@@ -275,19 +379,25 @@ function renderGoogleStatus() {
     const logoutBtn = document.getElementById("profileGoogleLogoutBtn");
     const loginTopBtn = document.getElementById("loginOpenBtn");
 
-    if (currentGoogleUser && currentGoogleUser.email) {
+    if (currentAuthUser && currentAuthUser.email) {
+        const providerLabel = currentAuthUser.providerData &&
+            currentAuthUser.providerData[0] &&
+            currentAuthUser.providerData[0].providerId === "google.com"
+            ? "Google Connected"
+            : "Account Connected";
+
         if (pill) {
-            pill.textContent = "Google Connected";
+            pill.textContent = providerLabel;
             pill.classList.add("connected");
         }
         if (emailEl) {
-            emailEl.textContent = "Email: " + currentGoogleUser.email;
+            emailEl.textContent = "Email: " + currentAuthUser.email;
         }
         if (logoutBtn) logoutBtn.hidden = false;
-        if (loginTopBtn) loginTopBtn.textContent = "Google Connected";
+        if (loginTopBtn) loginTopBtn.textContent = currentAuthUser.email.split("@")[0];
     } else {
         if (pill) {
-            pill.textContent = "Google Not Connected";
+            pill.textContent = "Not Signed In";
             pill.classList.remove("connected");
         }
         if (emailEl) {
@@ -306,16 +416,11 @@ function initFirebaseAuth() {
     authInstance = firebase.auth();
 
     authInstance.onAuthStateChanged(function (user) {
-        currentGoogleUser = user || null;
+        currentAuthUser = user || null;
         if (user) {
-            if (!savedProfile || !savedProfile.name) {
-                profile.name = user.displayName || "Rehan";
-            }
-            if (user.photoURL && !profile.photo) {
-                profile.photo = user.photoURL;
-            }
-            saveData(PROFILE_KEY, profile);
-            renderProfile();
+            loadSessionFromBackend(user);
+        } else {
+            loadSessionFromBackend(null);
         }
         renderGoogleStatus();
     });
@@ -332,28 +437,63 @@ function signInWithGoogle() {
     authInstance
         .signInWithPopup(provider)
         .then(function (result) {
-            currentGoogleUser = result.user || null;
+            currentAuthUser = result.user || null;
             renderGoogleStatus();
             closeLoginModal();
         })
         .catch(function (err) {
             if (err && err.code !== "auth/popup-closed-by-user") {
-                alert("Google login error: " + (err.message || err.code));
+                const errEl = document.getElementById("authErrorMsg");
+                if (errEl) errEl.textContent = err.message || "Google sign-in failed";
             }
+        });
+}
+
+function handleEmailAuthSubmit(event) {
+    event.preventDefault();
+    if (!authInstance) initFirebaseAuth();
+
+    const emailInput = document.getElementById("loginEmail");
+    const passInput = document.getElementById("loginPassword");
+    const errEl = document.getElementById("authErrorMsg");
+
+    const email = emailInput ? emailInput.value.trim() : "";
+    const password = passInput ? passInput.value : "";
+
+    if (!email || password.length < 6) {
+        if (errEl) errEl.textContent = "Valid email aur kam se kam 6 characters ka password daalein.";
+        return;
+    }
+
+    if (errEl) errEl.textContent = "";
+
+    const actionPromise = isRegisterMode
+        ? authInstance.createUserWithEmailAndPassword(email, password)
+        : authInstance.signInWithEmailAndPassword(email, password);
+
+    actionPromise
+        .then(function (cred) {
+            currentAuthUser = cred.user || null;
+            if (!profile.name || profile.name === "Rehan") {
+                profile.name = email.split("@")[0];
+            }
+            renderGoogleStatus();
+            closeLoginModal();
+            if (emailInput) emailInput.value = "";
+            if (passInput) passInput.value = "";
+        })
+        .catch(function (err) {
+            if (errEl) errEl.textContent = err.message || "Authentication failed";
         });
 }
 
 function signOutGoogle() {
     if (!authInstance) return;
     authInstance.signOut().then(function () {
-        currentGoogleUser = null;
+        currentAuthUser = null;
         renderGoogleStatus();
     });
 }
-
-// Saved PNGs & Saved Mods State
-let savedPngs = Array.isArray(loadData(SAVED_PNGS_KEY, [])) ? loadData(SAVED_PNGS_KEY, []) : [];
-let savedMods = Array.isArray(loadData(SAVED_MODS_KEY, [])) ? loadData(SAVED_MODS_KEY, []) : [];
 
 function updateCounts() {
     const pngBadge = document.getElementById("savedCountBadge");
@@ -480,9 +620,9 @@ function toggleSavePngById(id) {
         const img = card.dataset.img || (imgEl ? imgEl.getAttribute("src") : "");
         savedPngs.push({ id, title, img });
     }
-    saveData(SAVED_PNGS_KEY, savedPngs);
     syncPngButtons();
     renderSavedPngs();
+    syncUserDataToBackend();
 }
 
 function toggleSaveModById(modId) {
@@ -499,9 +639,9 @@ function toggleSaveModById(modId) {
             modrinthUrl: found.modrinthUrl
         });
     }
-    saveData(SAVED_MODS_KEY, savedMods);
     syncModButtons();
     renderSavedMods();
+    syncUserDataToBackend();
 }
 
 // Mods Filter & Grid
@@ -566,6 +706,7 @@ function normalizePost(post) {
         id: Number(post.id) || Date.now(),
         authorName: post.authorName || "Rehan",
         authorPhoto: post.authorPhoto || "",
+        authorEmail: post.authorEmail || "",
         title: post.title || "",
         photo: post.photo || "",
         createdAt: Number(post.createdAt) || Date.now(),
@@ -606,6 +747,19 @@ const feeds = {
         posts: (Array.isArray(loadData(SMP_POSTS_KEY, [])) ? loadData(SMP_POSTS_KEY, []) : []).map(normalizePost)
     }
 };
+
+async function patchPostOnBackend(feedKey, postId, updates) {
+    saveData(feeds[feedKey].storageKey, feeds[feedKey].posts);
+    try {
+        await fetch(`${BACKEND_URL}/api/posts/${feedKey}/${Number(postId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updates)
+        });
+    } catch {
+        // Offline fallback
+    }
+}
 
 let pendingDeleteTarget = null;
 
@@ -649,7 +803,7 @@ function closeDeleteConfirmModal() {
     if (modal) modal.classList.remove("open");
 }
 
-function confirmDeletePost() {
+async function confirmDeletePost() {
     if (!pendingDeleteTarget) return;
     const { feedKey, postId } = pendingDeleteTarget;
     const feed = feeds[feedKey];
@@ -660,6 +814,12 @@ function confirmDeletePost() {
     if (feed.editingPostId === postId) feed.editingPostId = null;
     closeDeleteConfirmModal();
     renderFeed(feedKey);
+
+    try {
+        await fetch(`${BACKEND_URL}/api/posts/${feedKey}/${postId}`, { method: "DELETE" });
+    } catch {
+        // Offline fallback
+    }
 }
 
 function startEditPost(feedKey, postId) {
@@ -690,35 +850,45 @@ function saveEditedPost(feedKey, postId) {
         Number(p.id) === Number(postId) ? { ...p, title: updatedTitle } : p
     );
     feed.editingPostId = null;
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    patchPostOnBackend(feedKey, postId, { title: updatedTitle });
 }
 
 function togglePostLike(feedKey, postId) {
     const feed = feeds[feedKey];
     if (!feed) return;
 
+    let updatedPost = null;
     feed.posts = feed.posts.map((p) => {
         if (Number(p.id) !== Number(postId)) return p;
         const nextLiked = !p.likedByMe;
         const nextCount = nextLiked ? p.likesCount + 1 : Math.max(0, p.likesCount - 1);
-        return { ...p, likedByMe: nextLiked, likesCount: nextCount };
+        updatedPost = { ...p, likedByMe: nextLiked, likesCount: nextCount };
+        return updatedPost;
     });
 
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    if (updatedPost) {
+        patchPostOnBackend(feedKey, postId, {
+            likedByMe: updatedPost.likedByMe,
+            likesCount: updatedPost.likesCount
+        });
+    }
 }
 
 function toggleCommentsBox(feedKey, postId) {
     const feed = feeds[feedKey];
     if (!feed) return;
 
-    feed.posts = feed.posts.map((p) =>
-        Number(p.id) === Number(postId) ? { ...p, commentsOpen: !p.commentsOpen } : p
-    );
+    let nextOpen = false;
+    feed.posts = feed.posts.map((p) => {
+        if (Number(p.id) !== Number(postId)) return p;
+        nextOpen = !p.commentsOpen;
+        return { ...p, commentsOpen: nextOpen };
+    });
 
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    patchPostOnBackend(feedKey, postId, { commentsOpen: nextOpen });
 }
 
 function addCommentToPost(feedKey, postId, event) {
@@ -731,22 +901,24 @@ function addCommentToPost(feedKey, postId, event) {
     const text = input.value.trim();
     if (!text) return;
 
+    let nextComments = [];
     feed.posts = feed.posts.map((p) => {
         if (Number(p.id) !== Number(postId)) return p;
-        const updatedComments = [
+        nextComments = [
             ...(Array.isArray(p.comments) ? p.comments : []),
             {
                 id: Date.now() + Math.floor(Math.random() * 1000),
                 authorName: profile.name || "Rehan",
+                authorEmail: getActiveUserEmail(),
                 text: text,
                 createdAt: Date.now()
             }
         ];
-        return { ...p, commentsOpen: true, comments: updatedComments };
+        return { ...p, commentsOpen: true, comments: nextComments };
     });
 
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    patchPostOnBackend(feedKey, postId, { commentsOpen: true, comments: nextComments });
 }
 
 function startEditComment(feedKey, postId, commentId) {
@@ -773,26 +945,28 @@ function saveEditedComment(feedKey, postId, commentId) {
     const updatedText = input.value.trim();
     if (!updatedText) return;
 
+    let nextComments = [];
     feed.posts = feed.posts.map((p) => {
         if (Number(p.id) !== Number(postId)) return p;
-        const nextComments = (p.comments || []).map((c) =>
+        nextComments = (p.comments || []).map((c) =>
             Number(c.id) === Number(commentId) ? { ...c, text: updatedText } : c
         );
         return { ...p, comments: nextComments };
     });
 
     feed.editingComment = null;
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    patchPostOnBackend(feedKey, postId, { comments: nextComments });
 }
 
 function deleteCommentFromPost(feedKey, postId, commentId) {
     const feed = feeds[feedKey];
     if (!feed) return;
 
+    let nextComments = [];
     feed.posts = feed.posts.map((p) => {
         if (Number(p.id) !== Number(postId)) return p;
-        const nextComments = (p.comments || []).filter((c) => Number(c.id) !== Number(commentId));
+        nextComments = (p.comments || []).filter((c) => Number(c.id) !== Number(commentId));
         return { ...p, comments: nextComments };
     });
 
@@ -804,8 +978,8 @@ function deleteCommentFromPost(feedKey, postId, commentId) {
         feed.editingComment = null;
     }
 
-    saveData(feed.storageKey, feed.posts);
     renderFeed(feedKey);
+    patchPostOnBackend(feedKey, postId, { comments: nextComments });
 }
 
 function closeAllPostMenus() {
@@ -1064,7 +1238,7 @@ function renderFeed(feedKey) {
     });
 }
 
-function handlePostSubmit(event, feedKey) {
+async function handlePostSubmit(event, feedKey) {
     event.preventDefault();
     const feed = feeds[feedKey];
     if (!feed) return;
@@ -1088,6 +1262,7 @@ function handlePostSubmit(event, feedKey) {
         id: Date.now(),
         authorName: profile.name || "Rehan",
         authorPhoto: profile.photo || "",
+        authorEmail: getActiveUserEmail(),
         title: title,
         photo: feed.draftPhoto,
         createdAt: Date.now(),
@@ -1098,10 +1273,19 @@ function handlePostSubmit(event, feedKey) {
     });
 
     feed.posts.unshift(newPost);
-    if (!saveData(feed.storageKey, feed.posts)) {
-        feed.posts.shift();
-        if (msgEl) msgEl.textContent = "Storage full — chhoti photo try karo.";
-        return;
+    saveData(feed.storageKey, feed.posts);
+
+    try {
+        await fetch(`${BACKEND_URL}/api/posts/${feedKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                post: newPost,
+                userEmail: getActiveUserEmail()
+            })
+        });
+    } catch {
+        // Offline fallback
     }
 
     if (titleInput) titleInput.value = "";
