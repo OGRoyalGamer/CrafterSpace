@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CrafterSpace</title>
-    <link rel="icon" type="image/png" href="Royal_Gamer_Logo.jpg">
+    
     <link rel="stylesheet" href="style.css">
-
+    <link rel="icon" type="image/png" href="Royal_Gamer_Logo.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -84,7 +84,7 @@
                 <div class="wiki-body-grid">
                     <div class="wiki-main-article">
                         <p class="wiki-lead">
-                            <strong>Rehan</strong>, popularly known online as <strong>Royal Gamer</strong> (<code>@RoyalGamerRG06</code>), is an Indian gaming creator, Minecraft server administrator, and digital designer from Hyderabad, Telangana. He is the founder of <strong>CrafterSpace</strong> and host of the <strong>Royal SMP</strong> community.
+                            <strong>Rehan</strong>, popularly known online as <strong>Royal Gamer</strong> (<code>@OGRoyalGamer</code>), is an Indian gaming creator, Minecraft server administrator, and digital designer from Hyderabad, Telangana. He is the founder of <strong>CrafterSpace</strong> and host of the <strong>Royal SMP</strong> community.
                         </p>
 
                         <h2>Biography & Creator Journey</h2>
@@ -451,11 +451,12 @@
     </div>
 
     <!-- Login Modal with Continue with Google -->
+    <!-- Login Modal with Google + Email/Password -->
     <div class="login-modal" id="loginModal" aria-hidden="true">
         <div class="login-card">
             <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">×</button>
             <h2>Login to CrafterSpace</h2>
-            <p class="login-sub">Apne Google account se connect karein</p>
+            <p class="login-sub">Apne account se sign in karein — profile, posts aur saved items email ke saath save honge</p>
 
             <button type="button" id="googleSignInBtn" class="google-signin-btn" onclick="signInWithGoogle()">
                 <span>G</span>
@@ -464,14 +465,17 @@
 
             <div class="google-divider"><span>or</span></div>
 
-            <form class="login-form" onsubmit="event.preventDefault(); closeLoginModal();">
+            <form id="emailAuthForm" class="login-form" onsubmit="handleEmailAuthSubmit(event)">
                 <label for="loginEmail">Email</label>
-                <input type="email" id="loginEmail" placeholder="you@example.com" disabled>
+                <input type="email" id="loginEmail" placeholder="you@example.com" required>
 
                 <label for="loginPassword">Password</label>
-                <input type="password" id="loginPassword" placeholder="••••••••" disabled>
+                <input type="password" id="loginPassword" placeholder="Minimum 6 characters" minlength="6" required>
 
-                <button type="submit" class="login-submit-btn" disabled>Email Sign In (Coming Soon)</button>
+                <div id="authErrorMsg" style="font-size: 12px; color: #f69a7c; min-height: 16px;"></div>
+
+                <button type="submit" id="emailSubmitBtn" class="login-submit-btn" style="cursor: pointer; opacity: 1;">Sign In with Email</button>
+                <button type="button" id="toggleAuthModeBtn" class="remove-saved-btn" style="margin-top: 4px; padding: 9px;" onclick="toggleAuthMode()">New user? Create Account</button>
             </form>
         </div>
     </div>
