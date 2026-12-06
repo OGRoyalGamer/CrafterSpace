@@ -326,7 +326,7 @@ body {
    Wikipedia-Style Creator Bio Home Page (Times New Roman)
    ========================================================= */
 .wiki-home-section {
-    padding: 86px 20px 30px;
+    padding: 90px 24px 30px;
     display: flex;
     justify-content: center;
 }
@@ -486,8 +486,8 @@ body {
 }
 
 .wiki-channel-logo {
-    width: 140px;
-    height: 140px;
+    width: 145px;
+    height: 145px;
     border-radius: 50%;
     object-fit: cover;
     border: 2px solid #5a5a54;
@@ -687,7 +687,7 @@ body {
 
 /* Sub Pages */
 .sub-page {
-    padding: 86px 20px 30px;
+    padding: 90px 24px 30px;
     min-height: 70vh;
     display: flex;
     justify-content: center;
@@ -704,7 +704,7 @@ body {
     background: #30302e;
     border: 1px solid #464642;
     border-radius: 20px;
-    padding: 28px;
+    padding: 32px;
 }
 
 .sub-page-card h2 {
@@ -729,7 +729,7 @@ body {
     background: #30302e;
     border: 1px solid #464642;
     border-radius: 20px;
-    padding: 24px;
+    padding: 26px;
 }
 
 .mods-topbar {
@@ -2316,11 +2316,7 @@ body.light-mode .disclaimer-text {
     }
 
     .wiki-paper {
-        padding: 20px 16px;
-    }
-
-    .wiki-header h1 {
-        font-size: 28px;
+        padding: 24px 20px;
     }
 }
 
@@ -2330,7 +2326,7 @@ body.light-mode .disclaimer-text {
     }
 
     .hero h1 {
-        font-size: 42px;
+        font-size: 46px;
     }
 
     .card {
@@ -2360,21 +2356,8 @@ body.light-mode .disclaimer-text {
         font-size: 13px;
     }
 
-    .sub-page-card,
-    .mods-page-wrap {
-        padding: 18px 14px;
-    }
-
     .community-header {
         flex-wrap: wrap;
-    }
-
-    .copyright-text {
-        font-size: 18px;
-    }
-
-    .disclaimer-text {
-        font-size: 14px;
     }
 
     .site-footer {
