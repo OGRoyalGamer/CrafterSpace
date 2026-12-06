@@ -85,10 +85,10 @@ function saveData(key, value) {
 
 function escText(str) {
     return String(str || "")
-        .split("&").join("&amp;")
-        .split("<").join("&lt;")
-        .split(">").join("&gt;")
-        .split('"').join("&quot;");
+        .split("&").join("&")
+        .split("<").join("<")
+        .split(">").join(">")
+        .split('"').join("");
 }
 
 function initialsOf(name) {
@@ -972,10 +972,10 @@ function renderFeed(feedKey) {
                         <div class="post-right-meta">
                             <span class="post-time-right">${escText(timeAgo(post.createdAt))}</span>
                             <div class="post-more-wrap">
-                                <button type="button" class="post-more-btn" data-more-btn="${postId}" title="More options" aria-label="More options">&#8942;</button>
+                                <button type="button" class="post-more-btn" data-more-btn="${postId}" title="More options" aria-label="More options">⋮</button>
                                 <div class="post-more-menu" data-more-menu="${postId}">
-                                    <button type="button" class="post-menu-item" data-edit-post="${postId}"><span>&#9998;</span><span>Edit Post</span></button>
-                                    <button type="button" class="post-menu-item delete-item" data-delete-post="${postId}"><span>&#128465;</span><span>Delete Post</span></button>
+                                    <button type="button" class="post-menu-item" data-edit-post="${postId}"><span>✎</span><span>Edit Post</span></button>
+                                    <button type="button" class="post-menu-item delete-item" data-delete-post="${postId}"><span>🗑</span><span>Delete Post</span></button>
                                 </div>
                             </div>
                         </div>
@@ -1163,23 +1163,8 @@ function navigateTo(viewName) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-    // PC par sidebar open aur phone par default closed
-    if (window.innerWidth > 768) {
-        openMenu();
-    } else {
-        closeMenu();
-    }
-
-    // Broken image fallback taaki missing file par ugly alt text na aaye
-    document.querySelectorAll("img").forEach((imgEl) => {
-        imgEl.addEventListener("error", function () {
-            if (imgEl.dataset.fallbackApplied) return;
-            imgEl.dataset.fallbackApplied = "1";
-            imgEl.style.opacity = "0.25";
-        });
-    });
-
     initFirebaseAuth();
+    syncMenuState();
     renderProfile();
     renderGoogleStatus();
     syncPngButtons();
