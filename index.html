@@ -25,7 +25,7 @@
     </div>
 
     <!-- Side Menu (9 options + bottom profile) -->
-    <aside id="sideMenu" class="side-menu" aria-label="Sidebar Menu">
+    <aside id="sideMenu" class="side-menu open" aria-label="Sidebar Menu">
         <div class="side-top">
             <span class="side-brand">CrafterSpace</span>
             <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Hidebar" aria-label="Hidebar" onclick="toggleMenu()">
@@ -67,7 +67,7 @@
     </button>
 
     <!-- MAIN CONTENT WRAPPER -->
-    <div id="mainContent" class="main-content">
+    <div id="mainContent" class="main-content menu-open">
 
         <!-- 1. HOME VIEW (Wikipedia-Style Creator Bio + Times New Roman + Channel Logo + Social Buttons) -->
         <!-- <---- Ye yaha se aap edit karke apna bio aur social links badal sakte hai ----> -->
@@ -77,7 +77,7 @@
                     <div class="wiki-title-block">
                         <span class="wiki-kicker">From CrafterSpace Encyclopedia</span>
                         <h1>Rehan (Royal Gamer)</h1>
-                        <p class="wiki-subtitle">Gaming Content Creator • Minecraft Builder &amp; Resource Designer • Hyderabad, India</p>
+                        <p class="wiki-subtitle">Gaming Content Creator • Minecraft Builder & Resource Designer • Hyderabad, India</p>
                     </div>
                 </header>
 
@@ -87,12 +87,12 @@
                             <strong>Rehan</strong>, popularly known online as <strong>Royal Gamer</strong> (<code>@RoyalGamerRG06</code>), is an Indian gaming creator, Minecraft server administrator, and digital designer from Hyderabad, Telangana. He is the founder of <strong>CrafterSpace</strong> and host of the <strong>Royal SMP</strong> community.
                         </p>
 
-                        <h2>Biography &amp; Creator Journey</h2>
+                        <h2>Biography & Creator Journey</h2>
                         <p>
                             Starting with gaming gameplay videos, short-form edits, and custom Minecraft resource captures, Rehan built a dedicated hub for creators looking for clean, transparent in-game PNG assets, curated Modrinth mod recommendations, and community interaction.
                         </p>
 
-                        <h2>Projects &amp; Initiatives</h2>
+                        <h2>Projects & Initiatives</h2>
                         <ul class="wiki-list">
                             <li><strong>CrafterSpace:</strong> A fan-made Minecraft asset workspace offering transparent item PNGs, Modrinth mod directories, and creator community boards.</li>
                             <li><strong>Royal SMP:</strong> A cross-play Minecraft survival multiplayer experience bringing together builders, explorers, and community members.</li>
@@ -107,7 +107,7 @@
                         </div>
                     </div>
 
-                    <!-- Wikipedia-style Infobox -->
+                    <!-- Wikipedia-style Infobox on Right -->
                     <aside class="wiki-infobox" aria-label="Creator Summary Infobox">
                         <div class="wiki-infobox-title">Royal Gamer</div>
                         <div class="wiki-infobox-logo-wrap">
@@ -130,7 +130,7 @@
                                 </tr>
                                 <tr>
                                     <th>Focus</th>
-                                    <td>Minecraft, Free Fire, Design &amp; Web</td>
+                                    <td>Minecraft, Free Fire, Design & Web</td>
                                 </tr>
                                 <tr>
                                     <th>Projects</th>
@@ -143,7 +143,7 @@
 
                 <!-- Bottom Social Media Buttons -->
                 <footer class="wiki-social-footer">
-                    <h2>Official Links &amp; Social Media</h2>
+                    <h2>Official Links & Social Media</h2>
                     <div class="wiki-social-buttons">
                         <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer" class="social-pill-btn">YouTube</a>
                         <a href="https://beacons.ai/ogroyalgamer" target="_blank" rel="noopener noreferrer" class="social-pill-btn">Beacons Hub</a>
@@ -369,7 +369,7 @@
         <section id="contactView" class="sub-page" hidden>
             <div class="sub-page-card">
                 <h2>Contact Us</h2>
-                <p>Creator &amp; feedback contact: <a href="mailto:youremail@gmail.com">youremail@gmail.com</a></p>
+                <p>Creator & feedback contact: <a href="mailto:youremail@gmail.com">youremail@gmail.com</a></p>
                 <p>YouTube: <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer">@RoyalGamerRG06</a></p>
                 <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to Home</button>
             </div>
@@ -388,7 +388,7 @@
         <section id="profileView" class="sub-page" hidden>
             <div class="sub-page-card profile-page-card">
                 <h2>Profile</h2>
-                <p class="sub-muted">Profile photo upload/change karein aur apni saved PNGs &amp; Saved Mods dekhein.</p>
+                <p class="sub-muted">Profile photo upload/change karein aur apni saved PNGs & Saved Mods dekhein.</p>
 
                 <div class="profile-editor">
                     <div id="profilePreviewBox" class="profile-preview-box">CS</div>
@@ -432,7 +432,7 @@
 
         <footer class="site-footer">
             <div class="footer-content">
-                <p class="copyright-text">&copy; 2026 All Rights Reserved.</p>
+                <p class="copyright-text">© 2026 All Rights Reserved.</p>
                 <p class="disclaimer-text">
                     <strong>Disclaimer:</strong> This website is a fan-made resource center. All Minecraft assets, transparent PNGs, and in-game item renders showcased here were individually captured via in-game screenshots by the creator. We do not own, claim ownership of, or sell any Minecraft assets, brands, or trademarks. All original intellectual property rights belong entirely to <strong>Mojang Studios</strong> and <strong>Microsoft</strong>. This site is not affiliated with, endorsed by, or associated with Mojang Studios in any official capacity.
                 </p>
@@ -443,7 +443,7 @@
     <!-- Popup -->
     <div class="popup" id="popup">
         <div class="popup-content">
-            <span class="close">&times;</span>
+            <span class="close">×</span>
             <img id="popupImg" src="" alt="">
             <h3 id="popupTitle"></h3>
             <a id="downloadBtn" download>Download PNG</a>
@@ -453,7 +453,7 @@
     <!-- Login Modal with Continue with Google -->
     <div class="login-modal" id="loginModal" aria-hidden="true">
         <div class="login-card">
-            <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">&times;</button>
+            <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">×</button>
             <h2>Login to CrafterSpace</h2>
             <p class="login-sub">Apne Google account se connect karein</p>
 
