@@ -46,12 +46,9 @@ const MINECRAFT_MODS_LIST = [
         modrinthUrl: "https://modrinth.com/datapacks"
     }
 ];
-// <---- Yahan tak mods list hai; upar naye objects add/edit kar sakte hain ---->
 
-// Backend URL (Jab Render/Railway par deploy karo toh yahan live URL daal dena)
 const BACKEND_URL = "http://localhost:5000";
 
-// Firebase Web App Config (CrafterSpace)
 const firebaseConfig = {
     apiKey: "AIzaSyBnJjoIqvSA_FdJ9PeTHY3kQCRPDaUJOhw",
     authDomain: "crafterspace-41a41.firebaseapp.com",
@@ -151,7 +148,7 @@ function closeLoginModal() {
     modal.setAttribute("aria-hidden", "true");
 }
 
-// Sidebar Controls (Hidebar / Openbar + Ctrl + B)
+// Sidebar Controls
 function syncMenuState() {
     const menu = document.getElementById("sideMenu");
     const main = document.getElementById("mainContent");
@@ -190,6 +187,7 @@ function toggleMenu() {
 const savedProfile = loadData(PROFILE_KEY, null);
 let profile = {
     name: (savedProfile && savedProfile.name) || "Rehan",
+    username: (savedProfile && savedProfile.username) || "",
     photo: (savedProfile && savedProfile.photo) || ""
 };
 
@@ -220,6 +218,7 @@ function renderProfile() {
     const menuName = document.getElementById("menuProfileName");
     const previewBox = document.getElementById("profilePreviewBox");
     const nameInput = document.getElementById("profileNameInput");
+    const usernameInput = document.getElementById("profileUsernameInput");
 
     if (menuAvatar) menuAvatar.innerHTML = avatarMarkup;
     if (menuName) menuName.textContent = displayName;
@@ -227,15 +226,106 @@ function renderProfile() {
     if (nameInput && document.activeElement !== nameInput) {
         nameInput.value = displayName;
     }
+    if (usernameInput && document.activeElement !== usernameInput) {
+        usernameInput.value = profile.username || "";
+    }
 
     renderAuthorHeaders();
+}
+
+// Unique Username Check & Save
+let usernameCheckTimer = null;
+
+function cleanUsernameInput(val) {
+    return String(val || "").trim().toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9_]/g, "");
+}
+
+function setUsernameStatus(text, type) {
+    const el = document.getElementById("usernameStatusMsg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.classList.remove("taken", "available");
+    if (type) el.classList.add(type);
+}
+
+function handleUsernameInput(rawVal) {
+    const cleaned = cleanUsernameInput(rawVal);
+    const input = document.getElementById("profileUsernameInput");
+    if (input && input.value !== cleaned) input.value = cleaned;
+
+    clearTimeout(usernameCheckTimer);
+    if (!cleaned) {
+        setUsernameStatus("", "");
+        return;
+    }
+    if (cleaned.length < 3) {
+        setUsernameStatus("Kam se kam 3 characters likhein.", "");
+        return;
+    }
+
+    usernameCheckTimer = setTimeout(async () => {
+        const email = getActiveUserEmail();
+        try {
+            const res = await fetch(`${BACKEND_URL}/api/username/check?username=${encodeURIComponent(cleaned)}&email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (!data.available) {
+                setUsernameStatus("Username already taken", "taken");
+            } else {
+                setUsernameStatus(`@${cleaned} available hai`, "available");
+            }
+        } catch {
+            const map = loadData("crafterspace_taken_usernames_v1", {});
+            const key = email || "guest_local";
+            const takenLocally = Object.entries(map).some(([k, u]) => u === cleaned && k !== key);
+            setUsernameStatus(takenLocally ? "Username already taken" : `@${cleaned} available hai`, takenLocally ? "taken" : "available");
+        }
+    }, 250);
+}
+
+async function saveProfileUsername() {
+    const input = document.getElementById("profileUsernameInput");
+    const cleaned = cleanUsernameInput(input ? input.value : "");
+    const email = getActiveUserEmail();
+
+    if (cleaned.length < 3) {
+        setUsernameStatus("Username kam se kam 3 characters ka hona chahiye.", "taken");
+        return;
+    }
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/username`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, username: cleaned })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            setUsernameStatus(data.error || "Username already taken", "taken");
+            return;
+        }
+        profile.username = cleaned;
+        saveData(PROFILE_KEY, profile);
+        setUsernameStatus(`Saved: @${cleaned}`, "available");
+    } catch {
+        const map = loadData("crafterspace_taken_usernames_v1", {});
+        const key = email || "guest_local";
+        const alreadyUsedByOther = Object.entries(map).some(([k, u]) => u === cleaned && k !== key);
+        if (alreadyUsedByOther) {
+            setUsernameStatus("Username already taken", "taken");
+            return;
+        }
+        map[key] = cleaned;
+        saveData("crafterspace_taken_usernames_v1", map);
+        profile.username = cleaned;
+        saveData(PROFILE_KEY, profile);
+        setUsernameStatus(`Saved locally: @${cleaned}`, "available");
+    }
 }
 
 // Saved PNGs & Saved Mods State
 let savedPngs = Array.isArray(loadData(SAVED_PNGS_KEY, [])) ? loadData(SAVED_PNGS_KEY, []) : [];
 let savedMods = Array.isArray(loadData(SAVED_MODS_KEY, [])) ? loadData(SAVED_MODS_KEY, []) : [];
 
-// Backend Sync Helpers
 let authInstance = null;
 let currentAuthUser = null;
 
@@ -263,7 +353,7 @@ async function syncUserDataToBackend() {
             })
         });
     } catch {
-        // Backend offline ho toh local cache safe rahega
+        // Offline fallback
     }
 }
 
@@ -286,6 +376,7 @@ async function loadSessionFromBackend(user) {
             if (data.user.profile) {
                 profile = {
                     name: data.user.profile.name || (user && user.displayName) || "Rehan",
+                    username: data.user.profile.username || "",
                     photo: data.user.profile.photo || (user && user.photoURL) || ""
                 };
                 saveData(PROFILE_KEY, profile);
@@ -318,7 +409,7 @@ async function loadSessionFromBackend(user) {
         renderFeed("community");
         renderFeed("smp");
     } catch {
-        // Agar backend server start nahi hua hai toh local data dikhega
+        // Offline fallback
     }
 }
 
@@ -384,7 +475,7 @@ function renderGoogleStatus() {
             currentAuthUser.providerData[0] &&
             currentAuthUser.providerData[0].providerId === "google.com"
             ? "Google Connected"
-            : "Account Connected";
+            : "Email Account Connected";
 
         if (pill) {
             pill.textContent = providerLabel;
@@ -700,7 +791,7 @@ function renderMods() {
     });
 }
 
-// Feeds State: "community" (4th option) & "smp" (5th option - Royal Smp)
+// Feeds State
 function normalizePost(post) {
     return {
         id: Number(post.id) || Date.now(),
@@ -1427,9 +1518,21 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // Outside click: close post menus, popup, and sidebar
     window.addEventListener("click", (e) => {
         closeAllPostMenus();
         if (popup && e.target === popup) popup.style.display = "none";
+
+        const menu = document.getElementById("sideMenu");
+        const openBtn = document.getElementById("openBarBtn");
+        if (
+            menu &&
+            menu.classList.contains("open") &&
+            !menu.contains(e.target) &&
+            !(openBtn && openBtn.contains(e.target))
+        ) {
+            closeMenu();
+        }
     });
 
     document.addEventListener("keydown", (e) => {
