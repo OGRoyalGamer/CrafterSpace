@@ -69,8 +69,7 @@
     <!-- MAIN CONTENT WRAPPER -->
     <div id="mainContent" class="main-content menu-open">
 
-        <!-- 1. HOME VIEW (Wikipedia-Style Creator Bio + Times New Roman + Channel Logo + Social Buttons) -->
-        <!-- <---- Ye yaha se aap edit karke apna bio aur social links badal sakte hai ----> -->
+        <!-- 1. HOME VIEW -->
         <section id="homeView" class="wiki-home-section">
             <article class="wiki-paper">
                 <header class="wiki-header">
@@ -107,7 +106,6 @@
                         </div>
                     </div>
 
-                    <!-- Wikipedia-style Infobox on Right -->
                     <aside class="wiki-infobox" aria-label="Creator Summary Infobox">
                         <div class="wiki-infobox-title">Royal Gamer</div>
                         <div class="wiki-infobox-logo-wrap">
@@ -141,7 +139,6 @@
                     </aside>
                 </div>
 
-                <!-- Bottom Social Media Buttons -->
                 <footer class="wiki-social-footer">
                     <h2>Official Links & Social Media</h2>
                     <div class="wiki-social-buttons">
@@ -255,7 +252,6 @@
         </div>
 
         <!-- 3. MINECRAFT MODS VIEW -->
-        <!-- <---- Ye yaha se aap edit karke mods ke links aur photos daal sakte hai (data script.js mein hai) ----> -->
         <section id="modsView" class="sub-page" hidden>
             <div class="mods-page-wrap">
                 <div class="mods-topbar">
@@ -370,7 +366,7 @@
             <div class="sub-page-card">
                 <h2>Contact Us</h2>
                 <p>Creator & feedback contact: <a href="mailto:youremail@gmail.com">youremail@gmail.com</a></p>
-                <p>YouTube: <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer">@RoyalGamerRG06</a></p>
+                <p>YouTube: <a href="https://youtube.com/@RoyalGamerRG06" target="_blank" rel="noopener noreferrer">@OGRoyalGamer</a></p>
                 <button type="button" class="back-home-btn" onclick="navigateTo('home')">← Back to Home</button>
             </div>
         </section>
@@ -396,8 +392,15 @@
                         <label for="profileNameInput">Display Name</label>
                         <input type="text" id="profileNameInput" placeholder="Apna naam likho" oninput="updateProfileName(this.value)">
 
+                        <label for="profileUsernameInput">Username (Unique)</label>
+                        <div class="username-row">
+                            <input type="text" id="profileUsernameInput" placeholder="e.g. sufiyankhan" maxlength="20" oninput="handleUsernameInput(this.value)">
+                            <button type="button" id="saveUsernameBtn" class="username-save-btn" onclick="saveProfileUsername()">Save Username</button>
+                        </div>
+                        <div id="usernameStatusMsg" class="username-status-msg"></div>
+
                         <div class="google-account-box">
-                            <span id="profileGoogleStatus" class="google-status-pill">Google Not Connected</span>
+                            <span id="profileGoogleStatus" class="google-status-pill">Not Signed In</span>
                             <span id="profileGoogleEmail" class="google-email-text">Email: Not signed in</span>
                             <button type="button" id="profileGoogleLogoutBtn" class="google-signout-btn" hidden onclick="signOutGoogle()">Sign Out</button>
                         </div>
@@ -450,13 +453,12 @@
         </div>
     </div>
 
-    <!-- Login Modal with Continue with Google -->
-    <!-- Login Modal with Google + Email/Password -->
+    <!-- Compact Login Modal with Google + Email/Password -->
     <div class="login-modal" id="loginModal" aria-hidden="true">
         <div class="login-card">
             <button type="button" class="login-close" title="Close" aria-label="Close login modal" onclick="closeLoginModal()">×</button>
             <h2>Login to CrafterSpace</h2>
-            <p class="login-sub">Apne account se sign in karein — profile, posts aur saved items email ke saath save honge</p>
+            <p class="login-sub">Google ya Email se sign in karein</p>
 
             <button type="button" id="googleSignInBtn" class="google-signin-btn" onclick="signInWithGoogle()">
                 <span>G</span>
@@ -474,8 +476,8 @@
 
                 <div id="authErrorMsg" style="font-size: 12px; color: #f69a7c; min-height: 16px;"></div>
 
-                <button type="submit" id="emailSubmitBtn" class="login-submit-btn" style="cursor: pointer; opacity: 1;">Sign In with Email</button>
-                <button type="button" id="toggleAuthModeBtn" class="remove-saved-btn" style="margin-top: 4px; padding: 9px;" onclick="toggleAuthMode()">New user? Create Account</button>
+                <button type="submit" id="emailSubmitBtn" class="login-submit-btn">Sign In with Email</button>
+                <button type="button" id="toggleAuthModeBtn" class="remove-saved-btn" style="margin-top: 2px; padding: 8px;" onclick="toggleAuthMode()">New user? Create Account</button>
             </form>
         </div>
     </div>
